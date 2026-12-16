@@ -32,6 +32,7 @@ import { InstanceStatus } from 'components/instance-status';
 import { getPodsAlertConditions } from 'shared-types/instance.types';
 import { usePlugins } from 'contexts/plugins';
 import type { ClusterDetailTabExtension } from '@openeverest/plugin-sdk';
+import { PendingMaintenance } from './pending-maintenance/pending-maintenance';
 import { PodsAlert } from './pods-alert';
 
 const WithPermissionDetails = ({
@@ -155,6 +156,7 @@ const WithPermissionDetails = ({
         {podsAlerts.map((condition) => (
           <PodsAlert key={condition.type} condition={condition} />
         ))}
+        <PendingMaintenance instance={instance} />
         <Outlet />
       </Box>
     </>
