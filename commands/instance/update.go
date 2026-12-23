@@ -45,8 +45,12 @@ server applies:
     merge, not a desired-state replacement: it never prunes.
   - Lists are replaced wholesale, never merged element by element. A partial
     backup.storages list in a -f file drops the entries it omits.
-  - --set path=null removes the field, letting server-side defaulting reapply.
-    Also works in -f files. Removing a required field is rejected by the server.`,
+  - --set path=null or null in a -f file requests removal of the field.
+    The server rejects removal of required fields. To return to a default,
+    set the default value explicitly.
+
+Starting in v2.1, if OpenEverest core is unavailable, the API server rejects
+updates that remove a component or change component parameters.`,
 		Example: `  # Scale the engine
   everestctl instance update --name my-mongo --namespace everest \
     --set components.engine.replicas=5
@@ -64,9 +68,9 @@ server applies:
     --set components.engine.storage.size=100Gi \
     --set backup.enabled=true
 
-  # Remove an override, falling back to the server-side default
+  # Restore the engine replica count for a provider whose default is 3
   everestctl instance update --name my-mongo --namespace everest \
-    --set components.proxy.parameters=null
+    --set components.engine.replicas=3
 
   # Bulk changes from a values file (merged, absent fields stay untouched)
   everestctl instance update --name my-mongo --namespace everest -f new-values.yaml`,

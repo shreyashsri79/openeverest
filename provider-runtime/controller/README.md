@@ -131,6 +131,11 @@ block the write. Objects the Instance names that are missing, or whose
 contents `ValidateReferences` rejects, come back as warnings and never block a
 write: they may be created after the Instance.
 
+If the provider webhook is unavailable, its `failurePolicy: Ignore` lets
+admission continue. Starting in v2.1, a separate core webhook checks updates
+that remove a component or change component parameters. If core is unavailable,
+the API server rejects those updates until core recovers.
+
 Test `Validate` with `controller/validationtest`, which runs the same checks
 against the `provider-spec.yaml` your chart publishes, with Instance fixtures
 and no cluster.
