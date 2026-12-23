@@ -70,6 +70,11 @@ export const Schedules = ({ backupStorages }: Props) => {
   const formSchedules: FlattenedSchedule[] =
     watch(BACKUP_SCHEDULES_FIELD) ?? [];
 
+  const otherSchedules =
+    mode === WizardMode.Edit
+      ? removeScheduleFromArray(selectedScheduleName, formSchedules)
+      : formSchedules;
+
   const selectedClassName: string | undefined = watch(BACKUP_CLASS_REF_FIELD);
   const backupClass = useMemo(
     () =>
@@ -185,11 +190,14 @@ export const Schedules = ({ backupStorages }: Props) => {
               dbInstanceName: dbName,
               namespace: k8sNamespace,
               schedules: formSchedules,
-              defaultSchedules: formSchedules,
+              // Wizard schedules are drafts, so their storage can still change.
+              defaultSchedules: [],
               backupClass,
               availableBackupClasses: backupClasses,
               disableClassSelection: formSchedules.length > 0,
-              instanceStorageNames: [],
+              instanceStorageNames: otherSchedules.map(
+                (schedule) => schedule.storageName
+              ),
             },
           }}
         >

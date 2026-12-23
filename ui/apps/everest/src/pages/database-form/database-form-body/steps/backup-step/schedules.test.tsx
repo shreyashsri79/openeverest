@@ -25,6 +25,7 @@ import type {
   BackupClassFilters,
 } from 'shared-types/backups.types';
 import type { BackupStorageCRD } from 'shared-types/backupStorages.types';
+import type { FlattenedSchedule } from 'components/schedule-form-dialog/schedule-form-dialog-context/schedule-form-dialog-context.types';
 import { BACKUP_SCHEDULES_FIELD, Schedules } from './schedules';
 import { AuthorizationFormError } from 'components/form-dialog/authorization-form-error';
 
@@ -72,7 +73,16 @@ vi.mock('hooks/api/backup-classes/useBackupClasses', () => ({
   useBackupClassesList: mockUseBackupClassesList,
 }));
 vi.mock('components/editable-item/editable-item', () => ({
-  default: () => null,
+  default: ({
+    dataTestId,
+    editButtonProps,
+  }: {
+    dataTestId: string;
+    editButtonProps?: { onClick: () => void };
+  }) =>
+    editButtonProps ? (
+      <button onClick={editButtonProps.onClick}>Edit {dataTestId}</button>
+    ) : null,
 }));
 vi.mock('@percona/ui-lib', () => ({
   ActionableLabeledContent: ({
@@ -106,6 +116,12 @@ const ScheduleDialogProbe = () => {
           .map((backupClass) => backupClass.metadata?.name)
           .join(',')}
       </div>
+      <div data-testid="active-storages">
+        {dbInstanceInfo.instanceStorageNames.join(',')}
+      </div>
+      <div data-testid="persisted-schedules">
+        {dbInstanceInfo.defaultSchedules.map(({ name }) => name).join(',')}
+      </div>
       <button onClick={handleClose}>Close schedule</button>
     </>
   );
@@ -123,14 +139,14 @@ beforeEach(() => {
   );
 });
 
-const Harness = () => {
+const Harness = ({ schedules = [] }: { schedules?: FlattenedSchedule[] }) => {
   const [submissionError, setSubmissionError] = useState<unknown>();
   const methods = useForm({
     defaultValues: {
       provider: 'pxc',
       k8sNamespace: 'test',
       dbName: 'db',
-      backup: { classRef: { name: 'psmdb-class' }, schedules: [] },
+      backup: { classRef: { name: 'psmdb-class' }, schedules },
     },
   });
   return (
@@ -247,4 +263,31 @@ it('renders and focuses a root authorization error for the schedules widget', as
       screen.getByTestId('backup-schedules-authorization-anchor')
     ).toHaveFocus()
   );
+});
+
+const daily: FlattenedSchedule = {
+  name: 'daily',
+  cron: '0 2 * * *',
+  storageName: 'storage-a',
+  enabled: true,
+};
+
+it('releases the only draft storage during edit and counts it again after cancel', () => {
+  render(<Harness schedules={[daily]} />);
+  fireEvent.click(screen.getByText('Edit daily'));
+
+  expect(screen.getByTestId('active-storages')).toBeEmptyDOMElement();
+  expect(screen.getByTestId('persisted-schedules')).toBeEmptyDOMElement();
+
+  fireEvent.click(screen.getByText('Close schedule'));
+  fireEvent.click(screen.getByTestId('create-schedule'));
+  expect(screen.getByTestId('active-storages')).toHaveTextContent('storage-a');
+});
+
+it('keeps a storage in use when another draft schedule still references it', () => {
+  const weekly = { ...daily, name: 'weekly', cron: '0 2 * * 0' };
+  render(<Harness schedules={[daily, weekly]} />);
+  fireEvent.click(screen.getByText('Edit daily'));
+
+  expect(screen.getByTestId('active-storages')).toHaveTextContent('storage-a');
 });
