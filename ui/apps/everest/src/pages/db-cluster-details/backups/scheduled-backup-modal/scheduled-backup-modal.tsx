@@ -44,7 +44,8 @@ export const ScheduledBackupModal = () => {
 
   const clusterName = useClusterName();
   const { instanceName = '' } = useParams();
-  const classRef = instance.spec?.backup?.classRef?.name;
+  const backup = instance.spec?.backup;
+  const classRef = backup?.classRef?.name;
   const providerType = instance.spec?.providerRef?.name;
   const { data: availableBackupClasses = [] } = useBackupClassesList(
     clusterName,
@@ -76,7 +77,10 @@ export const ScheduledBackupModal = () => {
     [instance, backups]
   );
 
-  const disableClassSelection = !!classRef && liveStorages.length > 0;
+  // The update keeps all configured storages, including ones without schedules
+  // or backups. Changing the class would also affect them and volume snapshots.
+  const disableClassSelection =
+    !!classRef && (!!backup?.storages?.length || !!backup?.volumeSnapshot);
 
   const schedules = useMemo(() => flattenSchedules(instance), [instance]);
 
@@ -116,7 +120,7 @@ export const ScheduledBackupModal = () => {
         ...instance.spec,
         backup: {
           ...instance.spec?.backup,
-          classRef: classRef
+          classRef: disableClassSelection
             ? { name: classRef }
             : { name: data.backupClassName ?? '' },
           enabled: instance.spec?.backup?.enabled ?? true,
